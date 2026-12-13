@@ -981,6 +981,22 @@ PRAG_TEST(s5_the_indentation_rung_changes_the_replacement_only) {
   CHECK_EQ(tx.files[0].updated, file);
 }
 
+PRAG_TEST(s5_tab_indentation_can_extend_existing_comment_alignment) {
+  const std::string file = "/*\n * note\n */\nvoid f(void) {\n\twork();\n}\n";
+  const std::string replacement = " * note\n \t* further detail\n";
+  CHECK_EQ(edit_file("s5tabalignment", file, " * note\n", replacement),
+           replaced(file, " * note\n", replacement));
+}
+
+PRAG_TEST(s5_space_indentation_refuses_new_tabs_after_spaces) {
+  const std::string file = "/*\n * note\n */\nvoid f(void) {\n    work();\n}\n";
+  const std::string replacement = " * note\n \t* further detail\n";
+  // The SEARCH is unchanged by converting tabs to spaces. Its match therefore
+  // gives no tab-width evidence for translating a new tab in the replacement.
+  CHECK_EQ(edit_file("s5spacealignment", file, " * note\n", replacement, Status::NotFound), file);
+  CHECK_EQ(edit_file("s5spacealignmenttrim", file, " * note  \n", replacement, Status::NotFound), file);
+}
+
 PRAG_TEST(s5_the_fuzzy_rung_end_to_end) {
   const std::string root = temp_dir("s5fuzzy");
   REQUIRE(write_file(root + "/f.c", kSource));

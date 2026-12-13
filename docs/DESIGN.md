@@ -3,7 +3,8 @@
 This document is the contract between modules. Public headers under
 `src/<module>/include/prag/<module>/` are normative; this file explains how they
 fit together and fixes the conventions every module follows. Research notes that
-justify each choice are in `paper/notes/`.
+justify each choice are in [notes/](../notes/); the paper source is
+[main.tex](../main.tex).
 
 ## 1. What the system does
 
@@ -37,25 +38,29 @@ Requirement map:
 | 9 | block A before block B | `exec` (ordered executor) |
 | 10 | C++ | everything under `src/` |
 | 11 | inline edits | `edit` |
-| 12, 14, 15 | paper | `paper/` |
+| 12, 14, 15 | paper | `main.tex`, `refs.bib`, `notes/`, `results/` |
 | 13 | README | `README.md` |
 
 ## 2. Repository layout
 
-```
-CMakeLists.txt, CMakePresets.json, cmake/     build system
-scripts/build.bat, build.sh, msvc.bat         build helpers
-src/<module>/include/prag/<module>/*.hpp      public headers
-src/<module>/*.cpp                            implementation
-src/<module>/tests/test_*.cpp                 unit tests (one executable per file)
-src/cli/                                      the `prag` executable
-bench/                                        experiment drivers used by the paper
-frontend/                                     web UI served by `prag serve`
-tests/prag_test.hpp                           test harness
-paper/                                        paper sources, notes, results
-docs/DESIGN.md                                this file
-.deps/ build/ models/ data/ .tools/           generated, git-ignored
-```
+| Path | Purpose |
+|---|---|
+| `CMakeLists.txt`, `CMakePresets.json`, `cmake/` | Build system |
+| `scripts/build.*`, `scripts/test.*`, `scripts/msvc.bat` | Build and test entry points |
+| `src/<module>/include/prag/<module>/*.hpp` | Public headers |
+| `src/<module>/*.cpp` | Implementation |
+| `src/<module>/tests/test_*.cpp` | Unit tests, one executable per file |
+| `src/cli/` | The `prag` executable |
+| `bench/` | Experiment drivers used by the paper |
+| `frontend/` | Web UI, mock API, and Node tests |
+| `tests/prag_test.hpp` | C++ test harness |
+| `main.tex`, `refs.bib`, `draft.pdf` | Paper source, bibliography, and draft |
+| `notes/`, `results/` | Tracked research notes and recorded experiment snapshots |
+| `docs/` | Design and experiment guides |
+| `.deps/`, `build/`, `models/`, `data/`, `.tools/`, `paper/` | Generated or machine-local files, ignored by Git |
+
+Fresh benchmark output defaults to `paper/results/`. This is separate from the
+tracked `results/` snapshots used by the draft.
 
 Dependency order (a module may use only modules to its left):
 
@@ -69,7 +74,19 @@ without changing this file.
 
 ## 3. Building and testing
 
-Windows (MSVC + Ninja, run from the repository root):
+The normal development check runs both C++ and frontend tests without models:
+
+```sh
+./scripts/test.sh core
+```
+
+On Windows, use `scripts\test.bat core`. The wrappers configure and build the
+selected preset, run CTest, and run the dependency-free frontend suite with
+Node.js 22+. `core` is the default test preset; `release` and `debug` enable
+llama.cpp. To rerun an existing build, use `ctest --preset core` and
+`node frontend/dev/test.js` separately.
+
+For a focused module build on Windows (MSVC + Ninja, from the repository root):
 
 ```
 scripts\msvc.bat cmake -S . -B build\<dir> -G Ninja -DCMAKE_BUILD_TYPE=Release -DPRAG_WITH_LLAMA=OFF "-DPRAG_MODULES=core;exec;graph;<module>"

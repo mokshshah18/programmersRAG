@@ -75,9 +75,10 @@ bool reindent_replacement(const std::vector<std::string_view>& search_lines,
 char indentation_style(std::string_view text, const std::vector<Line>& lines);
 
 // Guards the indentation that an edit brings into a file. Every non-blank line
-// of `replacement` must be indented with the character of the file (`style`),
-// unless it is not indented at all, its indentation occurs on one of the lines
-// that are replaced (`replaced`), or it continues a block comment (" * text").
+// of `replacement` must use only the indentation character of the file (`style`),
+// unless its indentation is observed on one of the lines being replaced (with
+// an optional suffix of `style` added or removed), or it continues a block comment
+// (" * text"). This preserves known alignment without guessing a tab width.
 // Nothing is refused when `style` is 0. Returns false with an explanation in
 // `why` otherwise: text that a model wrote with four spaces for every tab would
 // be found by its content and written into the file as it is.

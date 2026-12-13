@@ -10,6 +10,10 @@
 #include <memory>
 #include <thread>
 
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
+
 #include "prag/server/server.hpp"
 
 using namespace prag;
@@ -457,14 +461,23 @@ PRAG_TEST(edit_preview_apply_revert) {
 #ifdef PRAG_CLI_EXE
 namespace {
 
-// Runs prag.exe with `args`, captures stdout and stderr together, returns the exit code.
+// Runs prag with `args`, captures stdout and stderr together, returns the exit code.
 int run_cli(const std::string& args, const fsys::path& out_file) {
 #ifdef _WIN32
   const std::string cmd = "\"\"" + std::string(PRAG_CLI_EXE) + "\" " + args + " > \"" + out_file.string() + "\" 2>&1\"";
 #else
   const std::string cmd = "\"" + std::string(PRAG_CLI_EXE) + "\" " + args + " > \"" + out_file.string() + "\" 2>&1";
 #endif
-  return std::system(cmd.c_str());
+  const int status = std::system(cmd.c_str());
+#ifdef _WIN32
+  return status;
+#else
+  // POSIX system() returns an encoded wait status, not the child's exit code.
+  if (status == -1) return -1;
+  if (WIFEXITED(status)) return WEXITSTATUS(status);
+  if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
+  return -1;
+#endif
 }
 
 }  // namespace

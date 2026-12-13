@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "checks.hpp"
+#include "prag/core/fs.hpp"
 #include "prag/core/text.hpp"
 #include "prag/graph/call_graph.hpp"
 #include "prag/parse/parser.hpp"
@@ -967,13 +968,34 @@ PRAG_TEST(empty_and_blank_files) {
 }
 
 PRAG_TEST(paths_are_normalised) {
-  const ParsedFile file = parse_source("some\\dir\\..\\file.c", "int f(void) { return 1; }\n");
-  CHECK(!has(file.path, "\\"));
-  CHECK(!has(file.path, ".."));
-  CHECK(ends_with(file.path, "/some/file.c"));
+  const std::string expected = fs::normalize("some/file.c");
+  const char* paths[] = {
+      "some/dir/../file.c",
+#ifdef _WIN32
+      "some\\dir\\..\\file.c",
+      "some\\dir/../file.c",
+#endif
+  };
+  for (const char* path : paths) {
+    const ParsedFile file = parse_source(path, "int f(void) { return 1; }\n");
+    CHECK(!has(file.path, "\\"));
+    CHECK(!has(file.path, ".."));
+    CHECK(ends_with(file.path, "/some/file.c"));
+    CHECK_EQ(file.path, expected);
+    REQUIRE(file.units.size() == 1u);
+    CHECK_EQ(file.units[0].path, file.path);
+  }
+}
+
+#ifndef _WIN32
+PRAG_TEST(paths_preserve_literal_backslashes) {
+  // Backslashes are filename characters on POSIX, not directory separators.
+  const ParsedFile file = parse_source("some\\dir/file.c", "int f(void) { return 1; }\n");
+  CHECK(ends_with(file.path, "/some\\dir/file.c"));
   REQUIRE(file.units.size() == 1u);
   CHECK_EQ(file.units[0].path, file.path);
 }
+#endif
 
 PRAG_TEST(line_endings_do_not_matter) {
   const std::string text = with_crlf(kC);

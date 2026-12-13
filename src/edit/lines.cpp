@@ -203,10 +203,17 @@ bool keeps_indentation_style(const std::vector<std::string_view>& replaced,
   for (const std::string& line : replacement) {
     if (is_blank_line(line)) continue;
     const std::string_view indent = indentation_of(line);
-    if (indent.empty() || indent.front() == style) continue;
+    if (consists_of(indent, style)) continue;
     if (continues_comment(indent, std::string_view(line).substr(indent.size()))) continue;
     const bool known = std::any_of(replaced.begin(), replaced.end(), [&](std::string_view old_line) {
-      return !is_blank_line(old_line) && indentation_of(old_line) == indent;
+      if (is_blank_line(old_line)) return false;
+      const std::string_view old_indent = indentation_of(old_line);
+      // Preserve alignment already present in the target, allowing deeper or
+      // shallower lines only by adding/removing the file's indentation character.
+      // Looking just at indent.front() both rejects " \t" derived from a comment
+      // in a tab-indented file and admits that same new tab into a space-only file.
+      return (starts_with(indent, old_indent) && consists_of(indent.substr(old_indent.size()), style)) ||
+             (starts_with(old_indent, indent) && consists_of(old_indent.substr(indent.size()), style));
     });
     if (known) continue;
     if (why) {

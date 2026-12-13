@@ -2,6 +2,11 @@
 rem Runs a command inside the MSVC x64 developer environment, with Ninja on PATH.
 rem Usage: scripts\msvc.bat cmake -S . -B build\core -G Ninja ...
 setlocal
+if "%~1"=="" (
+  echo usage: scripts\msvc.bat command [arguments]
+  exit /b 2
+)
+set "VSROOT="
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist "%VSWHERE%" (
   echo error: vswhere.exe not found. Install Visual Studio with the "Desktop development with C++" workload.

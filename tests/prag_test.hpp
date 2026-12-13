@@ -50,6 +50,13 @@ std::string describe(const char* expr_a, const char* expr_b, const A& a, const B
   return os.str();
 }
 
+template <class A, class B>
+void check_equal(const A& a, const B& b, const char* expr_a, const char* expr_b, const char* file, int line) {
+  // References returned by front(), min(), or clamp() can refer to temporaries.
+  // Compare inside the call, while all argument temporaries are still alive.
+  if (!(a == b)) report(file, line, describe(expr_a, expr_b, a, b, "=="));
+}
+
 // Runs every registered case whose name contains the optional filter argument.
 inline int run_all(int argc, char** argv) {
   const char* filter = argc > 1 ? argv[1] : nullptr;
@@ -95,12 +102,9 @@ inline int run_all(int argc, char** argv) {
     }                                                                       \
   } while (0)
 
-#define CHECK_EQ(a, b)                                                                       \
-  do {                                                                                       \
-    const auto& prag_a = (a);                                                                \
-    const auto& prag_b = (b);                                                                \
-    if (!(prag_a == prag_b))                                                                 \
-      ::prag::test::report(__FILE__, __LINE__, ::prag::test::describe(#a, #b, prag_a, prag_b, "==")); \
+#define CHECK_EQ(a, b)                                                           \
+  do {                                                                          \
+    ::prag::test::check_equal((a), (b), #a, #b, __FILE__, __LINE__);               \
   } while (0)
 
 #define CHECK_NEAR(a, b, tol)                                                                \

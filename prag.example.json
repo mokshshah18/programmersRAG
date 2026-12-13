@@ -1,6 +1,6 @@
 {
   "corpus": {
-    "roots": ["Demo repo/mimalloc/src", "Demo repo/mimalloc/include"],
+    "roots": ["src"],
     "extensions": [".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".py"],
     "exclude": ["/.git/", "/build/", "/out/", "/.deps/", "/node_modules/"],
     "max_file_bytes": 1048576

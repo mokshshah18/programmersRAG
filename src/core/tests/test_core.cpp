@@ -1,8 +1,10 @@
 #define PRAG_TEST_MAIN
 #include "prag_test.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include "prag/core/fs.hpp"
 #include "prag/core/hash.hpp"
@@ -23,6 +25,29 @@ std::string temp_dir(const char* name) {
 }
 
 }  // namespace
+
+PRAG_TEST(check_eq_keeps_temporary_owners_alive) {
+  CHECK_EQ(std::vector<int>{42}.front(), 42);
+  CHECK_EQ(42, std::vector<int>{42}.front());
+  CHECK_EQ(std::vector<int>{42}.front(), std::vector<int>{42}.front());
+}
+
+PRAG_TEST(check_eq_keeps_algorithm_arguments_alive) {
+  CHECK_EQ(std::min(12, 8), 8);
+  CHECK_EQ(8, std::min(12, 8));
+  CHECK_EQ(std::clamp(200L, -127L, 127L), 127L);
+  CHECK_EQ(-127L, std::clamp(-200L, -127L, 127L));
+}
+
+PRAG_TEST(check_eq_evaluates_each_operand_once) {
+  int left_calls = 0;
+  int right_calls = 0;
+  const auto left = [&] { ++left_calls; return 42; };
+  const auto right = [&] { ++right_calls; return 42; };
+  CHECK_EQ(left(), right());
+  CHECK_EQ(left_calls, 1);
+  CHECK_EQ(right_calls, 1);
+}
 
 PRAG_TEST(hash_is_deterministic_and_seeded) {
   CHECK_EQ(hash64("mi_malloc"), hash64("mi_malloc"));
@@ -107,6 +132,27 @@ PRAG_TEST(is_within_rejects_traversal_and_prefix_collisions) {
   CHECK(!fs::is_within(dir + "-sibling/file.c", dir));
   CHECK(!fs::is_within(dir + "/a/../../escape.c", dir));
 }
+
+#ifndef _WIN32
+PRAG_TEST(is_within_preserves_literal_backslash_siblings) {
+  const std::string dir = temp_dir("within-backslash");
+  const std::string root = dir + "/root";
+  const std::string sibling = dir + "/root\\outside/file.c";
+  REQUIRE(fs::write_file_atomic(root + "/inside.c", "int inside;"));
+  REQUIRE(fs::write_file_atomic(sibling, "int outside;"));
+
+  // Edit containment checks also receive canonical paths discovered on disk.
+  // Reinterpreting the literal backslash would turn this sibling into a child.
+  const std::string canonical = std::filesystem::canonical(sibling).generic_string();
+  const std::string canonical_root = std::filesystem::canonical(root).generic_string();
+  const std::string canonical_parent =
+      std::filesystem::canonical(std::filesystem::path(sibling).parent_path()).generic_string();
+  CHECK_EQ(fs::normalize(canonical), canonical);
+  CHECK(!fs::is_within(canonical, canonical_root));
+  CHECK(fs::is_within(canonical, canonical_parent));
+  CHECK(fs::is_within(canonical_root + "/inside.c", canonical_root));
+}
+#endif
 
 PRAG_TEST(walk_filters_by_extension_size_and_exclusion) {
   const std::string dir = temp_dir("walk");

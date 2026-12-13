@@ -1,8 +1,9 @@
 # Experiments
 
-Every number reported in the paper is produced by a driver in `bench/` and
-stored under `paper/results/`. A driver never prints a number that it did not
-measure in that run. Each result file starts with a `meta` object:
+The [paper](../main.tex) uses the recorded JSON snapshots in [results/](../results/),
+produced by drivers in `bench/`. Fresh runs default to the ignored
+`paper/results/` directory so the recorded evidence is preserved. Pass `--out`
+to choose another output directory. Each result file starts with a `meta` object:
 
 ```json
 { "experiment": "e1_retrieval", "started": "...", "finished": "...", "git_commit": "...",
@@ -13,16 +14,50 @@ measure in that run. Each result file starts with a `meta` object:
   "seed": 0 }
 ```
 
-The corpus is the demo repository: a fork of the mimalloc allocator checked out
-at `Demo repo/mimalloc`. Drivers record its commit hash. Drivers never modify
-the demo repository; experiments that change files work on a copy made under
-`build/`.
+## Corpus and model setup
+
+The recorded corpus is the demo repository: a fork of the mimalloc allocator at
+commit `31d034d94cdb8e22f7d7ed55967f581a2d6e831d`, checked out at
+`Demo repo/mimalloc`. It is a separate, ignored checkout and is not included in
+this repository. Drivers never modify it; experiments that change files work
+on a copy under `build/`. The recorded snapshots identify the corpus, models,
+settings, and machine used in the paper.
+
+The normal `prag.example.json` indexes this project's `src/` for a working
+first-run example. For a mimalloc benchmark, set `corpus.roots` in your local
+`prag.json` to `Demo repo/mimalloc/src` and `Demo repo/mimalloc/include` instead.
+If the corpus lives elsewhere, use those paths in the settings and configure
+the same checkout for integration tests and benchmark metadata:
+
+```sh
+cmake --preset release -DPRAG_DEMO_REPO=/absolute/path/to/mimalloc
+cmake --build --preset release
+```
+
+On Windows, run these CMake commands through `scripts\msvc.bat` and quote paths
+that contain spaces. The default `PRAG_DEMO_REPO` is already
+`<repository>/Demo repo/mimalloc`. Keep this CMake value and `corpus.roots`
+aligned: the benchmark reads corpus roots from settings, while its demo path
+and corpus commit metadata use `PRAG_DEMO_REPO`.
+
+For the paper's model-backed runs, download the models as described in the
+[README](../README.md#installation) and use a `release` or `debug` build.
+`core` builds and missing-model runs are useful for checking infrastructure but
+do not reproduce the reported inference results. Corpus integration tests skip
+when their separate demo checkout is absent.
+
+## Running the drivers
 
 All drivers are sub-commands of one executable, `prag-bench`:
 
 ```
 prag-bench <experiment> --settings prag.json --out paper/results [--quick]
 ```
+
+The executable is `build/release/bench/prag-bench` (`prag-bench.exe` on
+Windows). Run it from the repository root and substitute that executable path
+or add it to `PATH`. Commands are `queries`, `e1_retrieval`, `e2_calibration`,
+`e3_groups`, `e4_context_rot`, `e5_execution`, `e6_tuning`, `e7_edits`, or `all`.
 
 `--quick` runs a reduced version for smoke testing; its output is marked
 `"quick": true` and must never be used in the paper.

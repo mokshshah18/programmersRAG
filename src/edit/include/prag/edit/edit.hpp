@@ -144,7 +144,8 @@ struct ApplyOptions {
   bool dry_run = false;       // compute everything, write nothing
   // Refuse a block whose replacement brings lines indented with tabs into a
   // file that is indented with spaces, or the reverse (NotFound, with the reason
-  // in the message). Indentation that occurs on the replaced lines is accepted.
+  // in the message). Indentation already on the replaced lines is accepted,
+  // including deeper/shallower levels formed with the file's indentation character.
   bool keep_indent_style = true;
 };
 
